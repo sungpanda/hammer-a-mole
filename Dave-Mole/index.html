@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <link rel="stylesheet" href="style.css">
+        <title>Slap-a-Daven</title>
+    </head>
+    <body>
+        <div class="top">
+        <header class="hud">
+            <div class="stat">Level <b id="level">1</b></div>
+            <div class="stat">Score <b id="score">0</b>/<span id="target">100</span></div>
+            <div class="stat">Time ⌛<b id="time">30</b>sec.</div>
+            <div class="stat">Coins 👛<b id="coins">0</b></div>
+            <div class="stat">Multiplier ✨<b id="mult">1</b>x</div>
+            <div class="stat">Shield 🛡️<b id="shield">0</b></div>
+            <button class="pause" id="pause-button" title="Pause Game(Esc)">⏸</button>
+        </header>
+        <div class="bars">
+            <div class="bar"><i id="scoreBar"></i></div>
+            <div class="bar time"><i id="timeBar"></i></div> 
+        </div>
+        </div>
+        <div class="board" id="board">
+            <div class="bg" id="bg"></div>
+            <div class="overlay" id="overlay"></div>
+        </div>
+        <img class="hammer" id="hammer" src="assets/hammer.png" alt="" draggable="false">
+        <script src="main.js"></script>
+    </body>
+</html>
