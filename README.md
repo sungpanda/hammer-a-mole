@@ -5,7 +5,7 @@ A fairly fast whack-a-mole style browser game. Slap the creatures, avoid the Dav
 **Version:** v0.1.0 (first release)
 
 <!-- Add a screenshot: save it as docs/screenshot.png -->
-![Gameplay screenshot](docs/screenshot.png)
+![Gameplay screenshot](Screenshot 2026-12-09 121911.png)
 
 ## ▶ Play
 
