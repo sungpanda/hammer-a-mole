@@ -69,12 +69,6 @@ python -m http.server 8000
 
 The page loads two fonts (Caveat Brush and Patrick Hand) from Google Fonts. Offline, it falls back to a system handwriting font and still works.
 
-## Deploy with GitHub Pages
-
-1. Push the project to a GitHub repository (the files should be at the top level, with `index.html` in the root).
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, then **Save**.
-4. After a minute your game is live at `https://YOUR-USERNAME.github.io/YOUR-REPO/`.
 
 ## Project structure
 
