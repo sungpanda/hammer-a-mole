@@ -5,7 +5,7 @@ A fairly fast whack-a-mole style browser game. Slap the creatures, avoid the Dav
 **Version:** v0.1.0 (first release)
 
 <!-- Add a screenshot: save it as docs/screenshot.png -->
-![Gameplay screenshot](Screenshot 2026-12-09 121911.png)
+![Gameplay screenshot]([Screenshot 2026-12-09 121911.png](https://github.com/sungpanda/hammer-a-mole/blob/main/Screenshot%202026-12-09%20121911.png))
 
 ## ▶ Play
 
