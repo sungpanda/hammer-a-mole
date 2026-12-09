@@ -1,32 +1,90 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#3d9f6b">
+        <meta name="description" content="Slap-a-Daven: a fast whack-a-mole game. Whack the mascots, dodge the Daven, before the clock fnish the objectives.">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="style.css">
         <title>Slap-a-Daven</title>
     </head>
-    <body>
-        <div class="top">
-        <header class="hud">
-            <div class="stat">Level <b id="level">1</b></div>
-            <div class="stat">Score <b id="score">0</b>/<span id="target">100</span></div>
-            <div class="stat">Time ⌛<b id="time">30</b>sec.</div>
-            <div class="stat">Coins 👛<b id="coins">0</b></div>
-            <div class="stat">Multiplier ✨<b id="mult">1</b>x</div>
-            <div class="stat">Shield 🛡️<b id="shield">0</b></div>
-            <button class="pause" id="pause-button" title="Pause Game(Esc)">⏸</button>
-        </header>
-        <div class="bars">
-            <div class="bar"><i id="scoreBar"></i></div>
-            <div class="bar time"><i id="timeBar"></i></div> 
-        </div>
-        </div>
-        <div class="board" id="board">
+    <body data-page="home">
+        <div class="backdrop" id="backdrop"></div>
+        <div class="site">
+            <nav class="site-nav fade" aria-label="Main">
+                <a class="logo" href="#">Slap-a-Dave⚒️ </a>
+                <div class="links">
+                    <a href="#" data-p="home">Home</a>
+                    <a href="#how" data-p="how">How to Play?</a>
+                    <a href="#critters" data-p="critters">Critters</a>
+                    <a href="#leaderboard" data-p="leaderboard">Leaderboard</a>
+                </div>
+            </nav>
+        <section class="hero" id="home">
+            <div class="copy fade">
+                <h1 class="title">Slap-a-Daven</h1>
+                <p class="lead">Whack the mascots, Dodge the Daven. Beat the Records.</p>
+                <div class="menu">
+                    <button class="big" data-act="start">Play ▶</button>
+                    <button data-act="help">How to play ?</button>
+                    <button data-act="leaders">Leaderboard 🏅</button>
+                    <button id="soundBtn" data-act="sound">🔊 Sound: On</button>
+                </div>
+                <p class="best">Best🏆 Level: <b id="best">1</b></p>
+            </div>
+            <div class="cabinet" id="cabinet">
+                <div class="top">
+                <header class="hud" aria-label="Game status">
+    <div class="stat"><span class="k">Level</span><b id="level">1</b></div>
+    <div class="stat"><span class="k">Score</span><b id="score">0</b><span class="of">/<span id="target">100</span></span></div>
+    <div class="stat"><span class="k">⌛</span><b id="time">30</b><span class="of">s</span></div>
+    <div class="stat"><span class="k">👛</span><b id="coins">0</b></div>
+    <div class="stat"><span class="k">✨</span><b id="mult">1</b><span class="of">x</span></div>
+    <div class="stat"><span class="k">🛡️</span><b id="shield">0</b></div>
+    <button class="pause" id="pause-button" title="Pause (Esc)" aria-label="Pause game">⏸</button>
+</header>
+                <div class="bars" aria-hidden="true">
+                    <div class="bar"><i id="scoreBar"></i></div>
+                    <div class="bar time"><i id="timeBar"></i></div> 
+                </div>
+                </div>
+            <div class="board" id="board">
             <div class="bg" id="bg"></div>
-            <div class="overlay" id="overlay"></div>
-        </div>
-        <img class="hammer" id="hammer" src="assets/hammer.png" alt="" draggable="false">
-        <script src="main.js"></script>
+            </div>
+            <button class="cta" data-act="start">Play ▶</button>
+            </div>
+        </section>
+        <section class="page" id="how">
+            <h2>How to play?</h2>
+            <ol class="steps">
+                <li>Click or tap the mascots to slap/whack them before they hide.</li>
+                <li>Reach the targeted score before the time runs out.</li>
+                <li>Avoid the Daven, it costs points and resets the combos.</li>
+                <li>Hit critters in a row to raise your multiplier.</li>
+                <li>Earn coins and use them in the shop between levels.</li>
+            </ol>
+            <h3>Shop upgrades</h3>
+            <ul class="upgrades" id="upgrade-list"></ul>
+            <button class="big" data-act="start">Play now ▶</button>
+        </section>
+        <section class="page" id="critters">
+            <h2>Meet the Critters</h2>
+            <div class="critter-grid" id="critter-grid"></div>
+        </section>
+        <section class="page" id="leaderboard">
+            <h2>Leaderboard</h2>
+            <p class="note">Scores saved on this device.</p>
+            <ol class="rank" id="lb-list"></ol>
+            <button data-act="rename">✏ Set name</button>
+        </section>
+        <footer class="site-foot fade">Made by 🐼 Panda with ❤️</footer>
+    </div>
+    <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-live="polite"></div>
+    <img class="hammer" id="hammer" src="assets/hammer.png" alt="" draggable="false">
+    <script src="main.js"></script>
     </body>
 </html>
+<!--/*---------///|\\\this is done and made by 🐼Panda[Parshant]\\\|///---------*/-->
