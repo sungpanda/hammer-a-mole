@@ -39,18 +39,75 @@ const $ = (id) => document.getElementById(id);
 const board = $('board'), bg= $('bg'), overlay= $('overlay'), hammer=$('hammer'), backdrop=$('backdrop');
 const pic = (name) => (window.ASSETS && window.ASSETS[name])||`assets/${name}.png`;
 if (window.ASSETS) { hammer.src = pic('hammer'); bg.style.backgroundImage = `url(${pic('background')})`; }
- let audio, muted=false;
- function beep(freq, dur=0.08, type='square')
- {
+ let muted=false;
+ const SFX = {
+    win:   'assets/sounds/congrats.mp3',
+    lose:  'assets/sounds/emotional-damage.mp3',
+    bruh:  'assets/sounds/bruh.mp3',
+    intro: 'assets/sounds/shinchan.mp3'
+};
+function stopSfx() {
+    if(currentSfx) { currentSfx.pause(); currentSfx.currentTime = 0; currentSfx = null; }
+}
+const menuBgm = new Audio('assets/sounds/menu.mp3');
+const gameBgm = new Audio('assets/sounds/game.mp3');
+menuBgm.loop = gameBgm.loop = true;
+menuBgm.volume = 0.3;
+gameBgm.volume = 0.05;
+
+let music = 'menu';
+
+function syncMusic() {
+    const want = muted ? null : music === 'menu' ? menuBgm : music === 'game' ? gameBgm : null;
+    [menuBgm, gameBgm].forEach((m) => { if(m !== want) m.pause(); });
+    return want ? want.play().catch(() => {}) : Promise.resolve();
+}
+function setMusic(m) { music = m; syncMusic(); }
+
+const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'];
+function unlockAudio() {
+    syncMusic().then(() => {
+        if(!menuBgm.paused || !gameBgm.paused) {
+            UNLOCK_EVENTS.forEach((ev) => removeEventListener(ev, unlockAudio));
+        }
+    });
+}
+UNLOCK_EVENTS.forEach((ev) => addEventListener(ev, unlockAudio));
+syncMusic();
+let currentSfx = null;
+
+function playSfx(name) {
     if(muted) return;
-    try{
-        audio=audio||new AudioContext();
-        const osc = audio.createOscillator(), gain=audio.createGain();
-        osc.type=type; osc.frequency.value=freq; gain.gain.value=0.05;
-        osc.connect(gain); gain.connect(audio.destination);
-        osc.start(); osc.stop(audio.currentTime+dur);
-    } catch (e) {}
- }
+    stopSfx();
+    const a = sfxCache[name];
+    if (!a) return;  
+    a.currentTime = 0;
+    a.volume = 0.8;
+    currentSfx = a;
+    a.play().catch(() => {});  
+          
+}
+const sfxCache = {};
+Object.entries(SFX).forEach(([k, src]) => {
+    const a = new Audio(src);
+    a.preload = 'auto';
+    sfxCache[k] = a;
+});
+const HIT_SRC = 'assets/sounds/bamboo-hit.mp3';
+const hitPool = Array.from({ length: 4 }, () => {
+    const a = new Audio(HIT_SRC);
+    a.preload = 'auto';
+    a.volume = 0.7;
+    return a;
+});
+let hitIdx = 0;
+
+function playHit() {
+    if (muted) return;
+    const a = hitPool[hitIdx++ % hitPool.length];
+    a.currentTime = 0;
+    a.play().catch(() => {});
+}
 const holes=[];
 ROWS.forEach((y) => COLS.forEach((x) => {
 const el = document.createElement('div');
@@ -62,7 +119,7 @@ el.style.left=(x/BG_W*100)+'%';
 el.style.top=((y+HOLE_LIP)/BG_H*100)+'%';
 el.style.transform ='translate(-50%, -100%)';
 board.appendChild(el);
-const h ={ el, img, x, y, busy:false, hit:false, kind:null, timer:null };
+const h ={ el, img, x, y, busy:false, up:false, hit:false, kind:null, timer:null, rt:null };
 img.addEventListener('pointerdown', () => whack(h));
 holes.push(h);
 }));
@@ -98,7 +155,9 @@ function spawn() {
     if(!free.length) return;
     const h=free[Math.floor(Math.random()*free.length)];
     h.kind=pickKind();
+    clearTimeout(h.rt);
     h.busy=true;
+    h.up=true;
     h.hit=false;
     h.img.src=pic('char-' + h.kind);
     h.el.classList.add('up');
@@ -109,7 +168,9 @@ function spawn() {
 }
 function retract(h){
     h.el.classList.remove('up', 'hit');
-    setTimeout(() => (h.busy=false), 200);
+    h.up=false;
+    clearTimeout(h.rt);
+    h.rt=setTimeout(() => (h.busy=false), 200);
 }
 function spawnLoop() {
     if(!state.running) return;
@@ -119,7 +180,7 @@ function spawnLoop() {
 
 const mult=() => 1+Math.min(3,Math.floor(state.combo/ (5 - state.upg.combo)));
 function whack(h){
-    if(!state.running || state.paused || !h.busy || h.hit) return;
+    if(!state.running || state.paused || !h.up || h.hit) return;
     h.hit=true;
     clearTimeout(h.timer);
     h.el.classList.add('hit');
@@ -127,11 +188,11 @@ function whack(h){
     puff(h, 3);
     const c=CHARS[h.kind];
     if(c.bad){
-        if(state.shield>0){ state.shield--; pop(h, 'Blocked!'); beep(500);}
+        if(state.shield>0){ state.shield--; pop(h, 'Blocked!');}
         else{
             state.score=Math.max(0, state.score+c.pts); state.combo=0;
             pop(h, c.pts, true);
-            beep(120, 0.25, 'sawtooth');
+            playSfx('bruh');
             board.classList.add('shake');
             setTimeout(() => board.classList.remove('shake'), 300);
         }
@@ -141,9 +202,9 @@ function whack(h){
         state.score+=gain;
         state.coins+=Math.max(1, Math.round(c.coins*(1+0.25*state.upg.lucky)));
         pop(h, '+'+gain);
-        beep(300+Math.min(state.combo, 20)*20);
+        playHit();
     }
-    setTimeout(() => retract(h), 220);
+    h.timer=setTimeout(() => retract(h), 220);
     updateHud();
     if(state.score >= levelTarget(state.level)) endLevel(true);
 }
@@ -169,8 +230,10 @@ function updateHud() {
     $('shield').textContent = state.shield;
     $('scoreBar').style.width = Math.min(100, state.score/target*100)+'%';
     $('timeBar').style.width = Math.max(0, state.timeLeft/state.totalTime*100)+'%';
+    $('timeBar').classList.toggle('low', state.timeLeft / state.totalTime < 0.25);
 }
 function runClock() {
+    clearInterval(tickTimer);
     tickTimer = setInterval(() => {
         state.timeLeft -= 0.1;
         updateHud();
@@ -178,6 +241,7 @@ function runClock() {
     }, 100);
 }
 function startLevel() {
+    stopSfx();
     overlay.classList.add('hidden');
     holes.forEach((h) => { clearTimeout(h.timer); retract(h); });
     state.score=0;
@@ -186,12 +250,9 @@ function startLevel() {
     state.running=true;
     setHue(((state.level-1)*35)%360);
     updateHud();
+    setMusic('game');
     spawnLoop();
-    tickTimer = setInterval(() => {
-        state.timeLeft -= 0.1;
-        updateHud();
-        if(state.timeLeft <= 0) endLevel(false);
-    }, 100);
+    runClock();
 
 }
 function endLevel(win) {
@@ -210,15 +271,15 @@ function endLevel(win) {
         const bonus = 25+state.level * 10+stars*15+Math.ceil(state.timeLeft);
         state.coins += bonus;
         state.total += state.score;
+        submitScore();
         state.after ='next';
         if(state.level +1 > best) { 
             best = state.level + 1;
             try { localStorage.setItem('slap-best', best); }
             catch(e){}
         }
-    beep(523, 0.12);
-    setTimeout(() => beep(659, 0.12), 130);
-    setTimeout(() => beep(784, 0.25), 260);
+    setMusic('none');
+    playSfx('win');
     screen(`<h2>Level ${state.level} Clear! 🎉</h2>
         <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
         <p>Score ${state.score} / ${levelTarget(state.level)} &nbsp;|&nbsp; Bonus +🪙${bonus}</p><p>You have 🪙 ${state.coins}</p>
@@ -227,7 +288,7 @@ function endLevel(win) {
 } else {
     state.after = 'retry';
     submitScore();
-    beep(200, 0.4, 'sawtooth');
+    playSfx('lose');
     screen(`<h2>Time’s up! ⏰</h2>
             <p>Score ${state.score} / ${levelTarget(state.level)} - so close!</p>
             <p>Tip: spend 🪙 ${state.coins} in the shop, then try again.</p>
@@ -250,17 +311,23 @@ function showMenu() {
     overlay.classList.add('hidden');
     leaveGame();
     setHue(0);
+    setMusic('menu');
     refreshSite();
     go('home');
 }
 
 function showIntro() {
-    const fresh = Object.keys(CHARS).filter((k)=> CHARS[k].minLevel === state.level && state.level>1);
-    const news = fresh.map((k) => `<div class="new">New critter! <img src="${pic('char-'+k)}"> ${CHARS[k].bad ? 'Avoid it!':'+'+ CHARS[k].pts}</div>`).join('');
+    const inPlay = Object.keys(CHARS).filter((k) => CHARS[k].minLevel <= state.level);
+    const roster = inPlay.map((k) => {
+        const isNew = CHARS[k].minLevel === state.level;
+        return `<div class="legend${isNew ? ' fresh' : ''}">${isNew ? '<span class="tag">NEW</span>' : ''}<img src="${pic('char-'+k)}" alt=""><span>${CHARS[k].bad ? 'Avoid!' : '+'+CHARS[k].pts}</span></div>`;
+    }).join('');
     updateHud();
+    playSfx('intro');
     screen(`<h1>Level ${state.level}</h1>
-         <p>Reach <b>${levelTarget(state.level)}</b> points in <b>${30 + 4 * state.upg.time}</b> seconds</p>
-        ${news}
+        <p>Reach <b>${levelTarget(state.level)}</b> points in <b>${30 + 4 * state.upg.time}</b> seconds</p>
+        <p class="roster-title">Critters this level</p>
+        <div class="roster">${roster}</div>
         <button data-act="play">Start!</button>`);
 }
 
@@ -284,9 +351,20 @@ function buy(id) {
     if(owned >= u.max || state.coins<price) return;
     state.coins -= price;
     if(id === 'shield') state.shield++; else state.upg[id]++;
-    beep(660, 0.1);
     showShop();
     }
+function pauseScreen() {
+    screen(`<div class="panel-logo">Slap-a-Daven ⚒️</div>
+        <h2>⏸ Paused</h2>
+        <p>Score ${state.score} / ${levelTarget(state.level)}</p>
+        <div>
+            <button data-act="resume">Resume</button>
+            <button data-act="pHow">How to Play?</button>
+            <button data-act="pCritters">Critters</button>
+            <button data-act="pBoard">Leaderboard</button>
+            <button data-act="quit">Quit to Menu</button>
+        </div>`);
+}
 function pauseGame() {
     if(!state.running || state.paused) return;
     state.paused = true;
@@ -297,10 +375,10 @@ function pauseGame() {
         retract(h);
     });
     hammer.style.display = 'none';
-    screen(`<h2>⏸ Paused</h2> <p>Score ${state.score} / ${levelTarget(state.level)}</p>
-    <button data-act="resume">Resume</button><button data-act="quit">Quit to Menu</button>`);
+    pauseScreen();
 }
 function resumeGame() {
+    if(!state.paused) return;
     state.paused = false;
     overlay.classList.add('hidden');
     spawnLoop();
@@ -314,7 +392,10 @@ document.addEventListener('keydown', (e) => {
     if(e.key !== 'Escape') return;
     if(state.paused)resumeGame(); else pauseGame();
 });
-const playerName = () => localStorage.getItem('slap-name') || 'Player';
+const playerName = () => {
+    try { return localStorage.getItem('slap-name') || 'Player'; }
+    catch(e) { return 'Player'; }
+}
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 function loadLocalScores() {
     try { return JSON.parse(localStorage.getItem('slap-scores') || '[]'); } catch(e) { return []; }
@@ -325,6 +406,7 @@ function saveLocalScore(entry){
         const i = all.findIndex((r) => r.name === entry.name);
         if(i<0)all.push(entry);
         else if(entry.level>all[i].level || (entry.level === all[i].level && entry.total > all[i].total)) all[i] = entry;
+        all.sort((a, b) => b.level - a.level || b.total - a.total);
         localStorage.setItem('slap-scores', JSON.stringify(all.slice(0, 10)));
     } catch(e) {}
 }
@@ -344,16 +426,35 @@ const actions = {
     start() { newGame(); go('home'); enterGame(showIntro); },
     help() { go('how'); },
     play() { startLevel(); },
+    critters() { go('critters'); },
     next() { state.level++; showIntro(); },
     retry() { showIntro(); },
     shop() { showShop(); },
     buy(id) { buy(id); },
     done() { state.after === 'next' ? actions.next() : actions.retry(); },
-    menu() { showMenu(); },
-    sound() { muted = !muted; refreshSite(); },
-    leaders() { go('leaders' === 'x'? '' : 'leaderboard'); },
+    menu() { stopSfx();showMenu(); },
+    sound() { muted = !muted; stopSfx(); syncMusic(); refreshSite(); },
+    leaders() { go('leaderboard'); },
     resume()  { resumeGame(); },
-    quit()    { state.running = false; state.paused = false; hammer.style.display = 'none'; showMenu(); },
+    quit()    { submitScore(); state.running = false; state.paused = false; hammer.style.display = 'none'; showMenu();  },
+        pHow() {
+        screen(`<h2>How to play?</h2>
+            <ol class="steps">${document.querySelector('#how .steps').innerHTML}</ol>
+            <button data-act="pback">← Back</button>`);
+    },
+    pCritters() {
+        renderCritters();
+        screen(`<h2>Critters</h2>
+            <div class="critter-grid">${$('critter-grid').innerHTML}</div>
+            <button data-act="pback">← Back</button>`);
+    },
+    pBoard() {
+        showLeaderboard();
+        screen(`<h2>Leaderboard</h2>
+            <ol class="rank">${$('lb-list').innerHTML}</ol>
+            <button data-act="pback">← Back</button>`);
+    },
+    pback() { pauseScreen(); },
     rename() {
     const n = (prompt('Your name (3-20 chars):', playerName()) || '').trim().slice(0, 20);
     if(n.length >= 3) { try { localStorage.setItem('slap-name', n); } catch(e) {} }
@@ -361,7 +462,7 @@ const actions = {
 };
 overlay.addEventListener('click', (e) => {
     const act = e.target.dataset.act;
-    if(act) { beep(440, 0.05); actions[act](e.target.dataset.id); }
+    if(act && actions[act]) actions[act](e.target.dataset.id);
 });
 const BD = { w: 2800, h: 1800, ox: 1041, oy: 720 };
 
@@ -450,8 +551,8 @@ function refreshSite() {
 }
 document.querySelector('.site').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]');
-    if(btn) { beep(440, 0.05); actions[btn.dataset.act]?.(btn.dataset.id);}  
-});
+    if(btn && !overlay.contains(btn)) actions[btn.dataset.act]?.(btn.dataset.id);
+});;
 board.addEventListener('click', () => {if(!playing()) actions.start(); });
 setInterval(() => {if(!playing() && !document.hidden && document.body.dataset.page === 'home') spawn(); }, 750);
 

@@ -89,7 +89,7 @@ body::before{
 /* screens */
 .overlay{
     position:fixed; inset:0; z-index:15;
-    background:rgba(18,38,26,.72); backdrop-filter:blur(3px);
+    background:rgba(10,30,20,.55); backdrop-filter:blur(6px);
     display:flex; flex-direction:column; align-items:center;
     padding:12px; overflow:auto; cursor:default; color:var(--bark);
 }
@@ -354,3 +354,22 @@ button{font-size:1.25rem;}
 @keyframes panel-in{ from{ transform:translateY(14px) scale(.96); opacity:0; } }
 
 /*---------///|\\\this is done and made by 🐼Panda[Parshant]\\\|///---------*/
+
+.roster{ display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.roster-title{ font-family:var(--display); font-size:1.4rem; text-transform:uppercase; }
+.roster .legend{ position:relative; margin:0; padding:8px 12px; border:3px solid transparent; border-radius:14px; }
+.roster .legend img{ height:4rem; }
+.roster .legend.fresh{ background:var(--sun); border-color:var(--bark); box-shadow:0 3px 0 var(--bark); }
+.tag{ position:absolute; top:-12px; right:-8px; background:var(--berry); color:#fff; border:3px solid var(--bark);
+     border-radius:10px; padding:0 8px; font-family:var(--display); font-size:.95rem; transform:rotate(8deg); }
+.site-nav { display: none; }
+
+.panel-logo {
+    font-family: var(--display);
+    font-size: 1.6rem;
+    text-transform: uppercase;
+    color: var(--sun);
+    -webkit-text-stroke: 5px var(--bark);
+    paint-order: stroke fill;
+    text-shadow: 0 3px 0 var(--bark);
+}
